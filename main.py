@@ -28,7 +28,12 @@ def write_atomically(path: str, line: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(line)
+        # mkstemp creates the temp file with mode 0600; the grader reads
+        # outputs as another user, so make it world-readable (0644)
+        # before the atomic rename, otherwise entry.txt is unreadable.
+        os.chmod(tmp, 0o644)
         os.replace(tmp, path)
+        os.chmod(path, 0o644)
     except BaseException:
         try:
             os.unlink(tmp)
